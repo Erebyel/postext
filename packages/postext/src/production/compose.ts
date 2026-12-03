@@ -10,7 +10,7 @@
 import { defaultSpineText } from '../defaults/output/production.js';
 import type { PageTemplate } from '../composed/types/templates.js';
 import type { FrameConfig } from '../composed/types/frames.js';
-import type { DesignElement, DesignImageElement } from '../types/designElements.js';
+import type { DesignBoxElement, DesignElement, DesignImageElement } from '../types/designElements.js';
 import type { Dimension, PageConfig } from '../types/page.js';
 import type { Resource } from '../types/resources/resources.js';
 import type { ProductionVersion } from '../types/output/production.js';
@@ -305,8 +305,14 @@ function barcodeElements(sheet: ProductionSheet, options: CoverPageOptions, addS
   const edge = at?.edge && COVER_GRID_EDGES.includes(at.edge) ? at.edge : 'bottom-right';
   const across = edge.endsWith('left') ? 0 : edge.endsWith('right') ? 1 : 0.5;
   const down = edge.startsWith('top') ? 0 : edge.startsWith('bottom') ? 1 : 0.5;
-  const x = s.x + (s.width - barcode.width) * across + finite(at?.x, 0) - sheet.trim.x;
-  const y = s.y + (s.height - barcode.height) * down + finite(at?.y, 0) - sheet.trim.y;
+  // The white kept clear round it (`margin`, mm) is part of what is placed: the barcode stands inside it.
+  const margin = Math.max(0, finite(at?.margin, 0));
+  const outerW = barcode.width + 2 * margin;
+  const outerH = barcode.height + 2 * margin;
+  const ox = s.x + (s.width - outerW) * across + finite(at?.x, 0) - sheet.trim.x;
+  const oy = s.y + (s.height - outerH) * down + finite(at?.y, 0) - sheet.trim.y;
+  const x = ox + margin;
+  const y = oy + margin;
   // Decorative: the digits under the bars are the ISBN a reader reads.
   const element: DesignImageElement = {
     kind: 'image',
@@ -316,7 +322,17 @@ function barcodeElements(sheet: ProductionSheet, options: CoverPageOptions, addS
     over: true,
     placement: { anchor: { to: 'page', edge: 'top-left' }, offset: { x: mm(x), y: mm(y) }, size: { width: mm(barcode.width), height: mm(barcode.height) } },
   };
-  const out: DesignElement[] = [element];
+  const out: DesignElement[] = [];
+  if (margin > 0) {
+    out.push({
+      kind: 'box',
+      id: 'cover-isbn-ground',
+      over: true,
+      placement: { anchor: { to: 'page', edge: 'top-left' }, offset: { x: mm(ox), y: mm(oy) }, size: { width: mm(outerW), height: mm(outerH) } },
+      style: { backgroundColor: { hex: '#ffffff', model: 'hex' } },
+    } as DesignBoxElement);
+  }
+  out.push(element);
   if (options.workIsbnCaption) {
     const height = 3.5;
     out.push({

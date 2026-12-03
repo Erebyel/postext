@@ -47,11 +47,30 @@ describe('the ISBN barcode’s place on the cover', () => {
     expect(barcode({ barcode: { edge: 'middle' as never } })).toEqual(barcode());
   });
 
+  it('keeps white round it when asked, the white box placed as the barcode was', () => {
+    const els = coverPage(sheet, { cover: { barcode: { edge: 'bottom-left', margin: 3 } }, isbn, resources: [] }).template.decoration!.elements as {
+      id: string; style?: { backgroundColor?: { hex: string } };
+      placement: { offset: { x: { value: number }; y: { value: number } }; size: { width: { value: number }; height: { value: number } } };
+    }[];
+    const ids = els.map((e) => e.id);
+    expect(ids.indexOf('cover-isbn-ground')).toBeLessThan(ids.indexOf('cover-isbn'));
+    const g = els.find((e) => e.id === 'cover-isbn-ground')!;
+    const b = barcode({ barcode: { edge: 'bottom-left', margin: 3 } });
+    const s = zone('back');
+    expect(g.style!.backgroundColor!.hex).toBe('#ffffff');
+    expect(g.placement.offset.x.value).toBeCloseTo(s.x, 3);
+    expect(g.placement.offset.y.value + g.placement.size.height.value).toBeCloseTo(s.y + s.height, 3);
+    expect(b.x).toBeCloseTo(s.x + 3, 3);
+    expect(g.placement.size.width.value).toBeCloseTo(b.width + 6, 3);
+    expect(barcode().width).toBeCloseTo(b.width, 3);
+    expect(coverPage(sheet, { isbn, resources: [] }).template.decoration!.elements.some((e) => 'id' in e && e.id === 'cover-isbn-ground')).toBe(false);
+  });
+
   it('warns of a place it cannot follow', () => {
-    const config = { cover: { barcode: { zone: 'lid', edge: 'middle', x: 'far', depth: 2 } } } as unknown as PostextConfig;
+    const config = { cover: { barcode: { zone: 'lid', edge: 'middle', x: 'far', depth: 2, margin: -1 } } } as unknown as PostextConfig;
     const paths = collectConfigWarnings(config).map((w) => w.path);
-    expect(paths).toEqual(expect.arrayContaining(['cover.barcode.zone', 'cover.barcode.edge', 'cover.barcode.x', 'cover.barcode.depth']));
-    const fine = { cover: { barcode: { zone: 'back', edge: 'bottom-left', x: 4, y: -30 } } } as unknown as PostextConfig;
+    expect(paths).toEqual(expect.arrayContaining(['cover.barcode.zone', 'cover.barcode.edge', 'cover.barcode.x', 'cover.barcode.depth', 'cover.barcode.margin']));
+    const fine = { cover: { barcode: { zone: 'back', edge: 'bottom-left', x: 4, y: -30, margin: 2 } } } as unknown as PostextConfig;
     expect(collectConfigWarnings(fine).filter((w) => w.path.startsWith('cover.barcode'))).toEqual([]);
   });
 });

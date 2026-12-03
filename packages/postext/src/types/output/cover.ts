@@ -274,6 +274,10 @@ export interface CoverBarcodePlacement {
   edge?: 'top-left' | 'top' | 'top-right' | 'left' | 'center' | 'right' | 'bottom-left' | 'bottom' | 'bottom-right';
   x?: number;
   y?: number;
+  /** White kept clear round the barcode, mm (default 0: only the
+   *  symbol's own quiet zones): a white box under it that nothing else
+   *  should enter, part of what `edge`, `x`, `y` place. */
+  margin?: number;
 }
 
 /** The sheets of a version a design or a frame of the cover's text may

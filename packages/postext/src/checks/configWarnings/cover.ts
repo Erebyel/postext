@@ -129,7 +129,8 @@ function checkDesign(cover: Record<string, unknown>, where: string, out: ConfigW
   if (at !== undefined) {
     if (!isRecord(at)) bad('barcode', at);
     else {
-      for (const key of Object.keys(at)) if (!['zone', 'edge', 'x', 'y'].includes(key)) bad(`barcode.${key}`, key);
+      for (const key of Object.keys(at)) if (!['zone', 'edge', 'x', 'y', 'margin'].includes(key)) bad(`barcode.${key}`, key);
+      if (at.margin !== undefined && !(typeof at.margin === 'number' && Number.isFinite(at.margin) && at.margin >= 0)) bad('barcode.margin', at.margin, '0');
       if (at.zone !== undefined && !ZONES.has(at.zone as string)) bad('barcode.zone', at.zone, 'back');
       if (at.edge !== undefined && !GRID_EDGES.has(at.edge as string)) bad('barcode.edge', at.edge, 'bottom-right');
       for (const k of ['x', 'y'] as const) if (at[k] !== undefined && !(typeof at[k] === 'number' && Number.isFinite(at[k]))) bad(`barcode.${k}`, at[k], '0');
